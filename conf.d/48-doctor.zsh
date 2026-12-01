@@ -4,6 +4,7 @@ zsh-doctor() {
   emulate -L zsh
   local -a cmds=(
     git curl wget fzf rg jq yq tmux nvim vim htop btop tree
+    fastfetch lazygit clang clangd clang-format make cmake tree-sitter kubectl
     eza bat fd zoxide delta lsd
     unzip zip 7z tar openssl gpg ssh nmap nc socat tcpdump dig whois
     python3 pip3 node npm go cargo docker podman
@@ -14,6 +15,9 @@ zsh-doctor() {
   local -A apt=(
     git git curl curl wget wget fzf fzf rg ripgrep jq jq yq yq tmux tmux
     nvim neovim vim vim htop htop btop btop tree tree
+    fastfetch fastfetch lazygit lazygit clang clang clangd clangd
+    clang-format clang-format make make cmake cmake
+    tree-sitter tree-sitter-cli kubectl kubectl
     eza eza bat bat fd fd-find zoxide zoxide delta git-delta lsd lsd
     unzip unzip zip zip 7z p7zip-full tar tar openssl openssl gpg gnupg
     ssh openssh-client nmap nmap nc netcat-openbsd socat socat
@@ -48,6 +52,17 @@ zsh-doctor() {
 
   print -r -- $'\n== shell =='
   print -r -- "  zsh:    $ZSH_VERSION"
+  if (( $+commands[nvim] )); then
+    local nvver
+    nvver=$(command nvim --version 2>/dev/null | head -1 | awk '{print $2}')
+    nvver=${nvver#v}
+    autoload -Uz is-at-least
+    if is-at-least 0.11.2 "$nvver"; then
+      print -r -- "  nvim:   $nvver (ok)"
+    else
+      print -r -- "  nvim:   $nvver (need >= 0.11.2 for LazyVim)"
+    fi
+  fi
   print -r -- "  config: $ZSH_CONFIG_DIR"
   print -r -- "  style:  $ZSH_PROMPT_STYLE (detected: ${_zsh_prompt_detected_style:-?})"
   print -r -- "  locale: ${LANG:-unset}"

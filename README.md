@@ -1,7 +1,8 @@
-# Zsh: dev + cybersecurity setup
+# zsh-carnage — dev + cybersecurity setup
 
 Полностью модульный конфиг zsh для Parrot Security: разработка, пентест,
-автоматизация, кастомный промпт без starship.
+автоматизация, кастомный промпт без starship, fastfetch-баннер и Neovim
+(LazyVim).
 
 Логин-шелл уже `/usr/bin/zsh` — менять через `chsh` не нужно.
 
@@ -22,10 +23,12 @@
 │   ├── 35-git.zsh             # git-алиасы и функции
 │   ├── 40-functions.zsh       # файлы, архивы, fzf, сеть, кодирование
 │   ├── 45-dev.zsh             # python/node/rust/go, ssh, tmux, проекты
+│   ├── 46-editor.zsh          # nvim/lazygit/nroot
 │   ├── 48-doctor.zsh          # zsh-doctor
 │   ├── 50-net.zsh             # DNS, HTTP, TLS, sweep, listen
 │   ├── 55-security.zsh        # scan, gobuster/ffuf, revshell, hashing
 │   ├── 60-docker.zsh          # docker/compose
+│   ├── 68-fastfetch.zsh       # баннер fastfetch
 │   ├── 70-prompt.zsh          # кастомный промпт + zprompt
 │   ├── 80-hooks.zsh           # auto-ls, auto-venv, title, ssh-agent
 │   ├── 95-syntax.zsh          # подсветка
@@ -34,6 +37,8 @@
 ├── local.zsh                  # твои личные переопределения
 ├── install-tools.sh           # опциональные пакеты (sudo)
 └── README.md
+~/.config/fastfetch/           # config.jsonc + logo.txt (баннер)
+~/.config/nvim/                # LazyVim (lua/config, lua/plugins, syntax)
 ```
 
 Старый `.zshrc` сохранён рядом как `.zshrc.bak.<timestamp>`.
@@ -53,7 +58,9 @@
 ```
 
 Скрипт ставит core-набор и отдельно pentest-набор. Можно прервать Ctrl-C
-после core. Проверка:
+после core. В core также входят `fastfetch`, `lazygit`, `clang`, `clangd`,
+`clang-format`, `make`, `cmake`, `tree-sitter-cli`, `kubectl`. Пакета `helm`
+в apt Parrot нет — при необходимости ставь с https://helm.sh. Проверка:
 
 ```sh
 zsh-doctor
@@ -104,6 +111,89 @@ nerd-глифы, если в системе найден Nerd Font, иначе e
 
 IP по умолчанию — адрес основного маршрута (`ip route get 1.1.1.1`),
 кэш 30 секунд. `lan` — первый глобальный интерфейс, `vpn` — tun/tap/wg.
+
+## Fastfetch
+
+Баннер показывается один раз в каждом новом интерактивном терминале
+(только при реальном TTY, не в `zsh -c` и не в скриптах).
+
+```sh
+ff        # полный баннер
+ffs       # компактный
+```
+
+Конфиг: `~/.config/fastfetch/config.jsonc`, логотип `logo.txt` (палитра
+tokyonight). Модули: OS, kernel, uptime, packages, shell, terminal, DE/WM,
+CPU, GPU, RAM/swap, disk, local IP, VPN, docker, git, версии Python/Node/Go/
+Rust/C, locale, дата, палитра.
+
+Отключить или настроить в `local.zsh`:
+
+```zsh
+ZSH_AUTO_FASTFETCH=0        # выключить баннер
+ZSH_FASTFETCH_LOGIN_ONLY=1  # только login-шеллы
+ZSH_FASTFETCH_TMUX=0        # не показывать внутри tmux
+ZSH_FASTFETCH_CLEAR=1       # очищать экран перед баннером
+```
+
+## Neovim (LazyVim)
+
+Конфиг: `~/.config/nvim` на базе LazyVim, тема tokyonight по умолчанию.
+
+> **Требуется Neovim >= 0.11.2.** В apt Parrot сейчас 0.10.4, его недостаточно.
+> Поставь свежий Neovim без sudo в `~/.local` (этот каталог уже в PATH):
+>
+> ```sh
+> mkdir -p ~/.local/opt/nvim
+> curl -fL https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz \
+>   | tar -xz -C ~/.local/opt/nvim --strip-components=1
+> ln -sf ~/.local/opt/nvim/bin/nvim ~/.local/bin/nvim
+> hash -r && nvim --version | head -1
+> ```
+
+При первом запуске LazyVim скачает плагины, Mason — LSP/форматтеры
+(нужна сеть, sudo не требуется).
+
+```sh
+nvim          # запустить
+nvimconf      # открыть ~/.config/nvim
+nroot         # открыть Neovim в корне git-репозитория
+lg            # lazygit
+```
+
+- **LSP**: lua_ls, pyright, ts_ls, gopls, rust_analyzer, bashls, clangd,
+  dockerls, yamlls, jsonls, taplo, terraformls, ansiblels, html, cssls.
+- **Формат**: conform — stylua, ruff/black, prettier, gofumpt, shfmt, taplo,
+  clang-format. Линт: nvim-lint — ruff, shellcheck, hadolint, yamllint.
+- **Языки**: Python, Bash, C/C++, TS/JS, Go, Rust, Lua, Docker, YAML,
+  Ansible, Terraform, Helm, Markdown.
+- **Cyber**: `hex.nvim` (hex-режим), `kulala` (REST-клиент), `lazygit` +
+  `diffview`, подсветка логов, синтаксис nmap (`*.nmap`, `*.gnmap`).
+- **Запуск кода**: `<leader>rr` — запустить текущий файл, `<leader>rc` —
+  собрать (C/C++/Rust). Вывод в терминальном split.
+
+Полезные команды: `:Lazy` (плагины), `:Mason` (LSP/форматтеры),
+`:LazyHealth`, `:checkhealth`.
+
+Клавиши LazyVim (лидер — пробел):
+
+| Клавиши | Действие |
+|---|---|
+| `<leader>rr` | запустить текущий файл |
+| `<leader>rc` | собрать текущий файл |
+| `<leader>gg` | lazygit (корень репо) |
+| `<leader>gG` | lazygit (текущий каталог) |
+| `<leader>gv` / `<leader>gV` | diffview открыть/закрыть |
+| `<leader>gF` | история файла (diffview) |
+| `<leader>xh` | hex-режим |
+| `<leader>Rs` | отправить HTTP-запрос (kulala) |
+| `<leader>ca` | code action |
+| `<leader>cr` | переименовать символ |
+| `<leader>cf` | форматировать |
+| `<leader>co` | задачи overseer |
+| `<leader>ff` | найти файл |
+| `<leader>sg` | grep по проекту |
+| `<leader>e` | файловый дерево |
 
 ## Клавиши
 
@@ -167,6 +257,10 @@ serve 8080 -a       # на 0.0.0.0 (осторожно)
 `gs ga gaa gc gcm gd gl gp gpl gf gco gcb gb gr grh gst gstp gclean`,
 `groot`, `gclone`, `gnew`, `gundo`, `gsync`, `gbclean`, `gpr`, `gsearch`, `fbr`.
 
+### Редактор
+
+`nvim`, `nvimconf`, `nroot`, `lg`, а также `v`/`vi`/`vim` → `nvim`.
+
 ### Python / Node / Rust / Go
 
 `venv`, `va`, `pyclean`, `uvvenv`, `uvsync`, `uvrun`, `uvi`,
@@ -229,7 +323,7 @@ jwt <token>
 
 ### Система
 
-`sysinfo`, `mem`, `ports`, `zshbench`, `zsh-doctor`, `reload`,
+`sysinfo`, `mem`, `ports`, `ff`, `ffs`, `zshbench`, `zsh-doctor`, `reload`,
 `zshconf`, `zshdocs`.
 
 ## Производительность
@@ -253,6 +347,9 @@ rm -f ~/.cache/zsh/zcompdump-*
 exec zsh -l
 ```
 
+Fastfetch показывается один раз за интерактивный шелл. Если баннер не нужен:
+`ZSH_AUTO_FASTFETCH=0` в `local.zsh`.
+
 Диагностика запуска:
 
 ```sh
@@ -269,6 +366,6 @@ zsh -xv -i -c exit 2> /tmp/zsh-trace.log
 ```sh
 ls ~/.zshrc.bak.*
 cp ~/.zshrc.bak.<timestamp> ~/.zshrc
-rm -rf ~/.config/zsh ~/.zprofile
+rm -rf ~/.config/zsh ~/.config/nvim ~/.config/fastfetch ~/.zprofile
 exec zsh -l
 ```

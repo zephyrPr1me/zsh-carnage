@@ -5,7 +5,8 @@
 set -uo pipefail
 
 core=(
-  git curl wget fzf ripgrep jq yq tmux neovim
+  git curl wget fzf ripgrep jq yq tmux
+  fastfetch lazygit clang clangd clang-format make cmake tree-sitter-cli kubectl
   eza bat fd-find zoxide git-delta lsd
   zsh-autosuggestions zsh-syntax-highlighting
   shellcheck shfmt direnv
@@ -29,6 +30,7 @@ if [[ ${1:-} == --dry-run ]]; then
   printf 'sudo apt update\n'
   printf 'sudo apt install -y %s\n' "${core[*]}"
   printf 'sudo apt install -y %s\n' "${pentest[*]}"
+  printf '# NOTE: LazyVim needs Neovim >= 0.11.2 (apt may ship older). See README.\n'
   exit 0
 fi
 
@@ -54,4 +56,5 @@ fi
 
 echo
 echo "done. open a new terminal or run: exec zsh -l"
+echo "note: LazyVim needs Neovim >= 0.11.2; if apt installed an older one, see README."
 echo "check with: zsh-doctor"
